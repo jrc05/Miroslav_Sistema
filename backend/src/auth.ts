@@ -31,15 +31,28 @@ export function requireSession(store: AuthStore): RequestHandler {
   };
 }
 
-export function requireRole(role: Role): RequestHandler {
+export function requireRole(...roles: Role[]): RequestHandler {
   return (_request, response, next) => {
     const user = response.locals.user as User | undefined;
     if (!user) {
       response.status(401).json({ error: 'Sesión requerida.' });
       return;
     }
-    if (user.role !== role) {
+    if (!roles.includes(user.role)) {
       response.status(403).json({ error: 'Acceso denegado.' });
+      return;
+    }
+    next();
+  };
+}
+
+export function requireLocalRequest(origin: string): RequestHandler {
+  const host = new URL(origin).host;
+  return (request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    const readOnly = request.method === 'GET' || request.method === 'HEAD';
+    if (request.get('Host') !== host || (!readOnly && request.get('Origin') !== origin)) {
+      response.status(403).json({ error: 'Origen no autorizado.' });
       return;
     }
     next();
@@ -48,7 +61,6 @@ export function requireRole(role: Role): RequestHandler {
 
 export function createAuthRouter(store: AuthStore, origin: string) {
   const router = Router();
-  const host = new URL(origin).host;
   const throttle = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
@@ -58,15 +70,7 @@ export function createAuthRouter(store: AuthStore, origin: string) {
     message: { error: 'Demasiados intentos. Intenta más tarde.' },
   });
 
-  router.use((request, response, next) => {
-    response.set('Cache-Control', 'no-store');
-    const readOnly = request.method === 'GET' || request.method === 'HEAD';
-    if (request.get('Host') !== host || (!readOnly && request.get('Origin') !== origin)) {
-      response.status(403).json({ error: 'Origen no autorizado.' });
-      return;
-    }
-    next();
-  });
+  router.use(requireLocalRequest(origin));
 
   router.post('/login', throttle, express.json({ limit: '4kb' }), async (request, response) => {
     const { username, password } = request.body ?? {};
