@@ -11,7 +11,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const origin = 'http://127.0.0.1:' + port;
 const database = connectDatabase();
-const checkDatabase = await createMigrationReadinessCheck(database);
+const checkDatabase = createMigrationReadinessCheck(database);
 const app = createApp(
   checkDatabase,
   { store: createAuthStore(database), origin },

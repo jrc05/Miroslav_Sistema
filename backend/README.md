@@ -25,11 +25,11 @@ curl.exe -i http://127.0.0.1:3000/ready
 | Ruta | Resultado esperado |
 |---|---|
 | `/health` | HTTP 200. El proceso HTTP está activo. |
-| `/ready` | HTTP 200 cuando PostgreSQL responde y `schema_migrations` registra todas las migraciones que requiere esta versión. HTTP 503 si falla la consulta, falta el registro o hay migraciones pendientes. |
+| `/ready` | HTTP 200 cuando el paquete incluye todos los archivos SQL requeridos y `schema_migrations` registra todas las migraciones de esta versión. HTTP 503 si falta algún archivo, falla la consulta o hay migraciones pendientes. |
 
-La API escucha en loopback. Lee las credenciales del `.env` de la raíz y usa el PostgreSQL de desarrollo en `127.0.0.1:5433`. Si el puerto HTTP 3000 ya está ocupado, definir `PORT` en el archivo local. Para ejecutar la versión compilada, usar `npm run build` y luego `npm start`. Conservar `migrations/` junto a `dist/` para que la API pueda identificar las migraciones de esa versión.
+La API escucha en loopback. Lee las credenciales del `.env` de la raíz y usa el PostgreSQL de desarrollo en `127.0.0.1:5433`. Si el puerto HTTP 3000 ya está ocupado, definir `PORT` en el archivo local. Para ejecutar la versión compilada, usar `npm run build` y luego `npm start`. Distribuir todos los archivos SQL de `migrations/` junto a `dist/`. Al añadir una migración, actualizar `requiredMigrationFiles` en `src/migrations.ts`.
 
-La sonda solo consulta el registro de migraciones. Las pruebas automatizadas simulan una base vacía, un esquema parcial, un esquema al día y una pérdida de conexión con recuperación. Con PostgreSQL desechable, verificar que `/ready` pasa de 503 a 200 tras completar las migraciones y que, al detener y volver a levantar esa base, pasa de 200 a 503 y vuelve a 200 sin reiniciar el backend. `/health` debe seguir en 200 durante toda la prueba.
+La sonda comprueba en modo de solo lectura los archivos del paquete y el registro de migraciones. Las pruebas automatizadas cubren paquetes incompletos, una base vacía, un esquema parcial, un esquema al día y una pérdida de conexión con recuperación. Con PostgreSQL desechable, verificar que `/ready` pasa de 503 a 200 tras completar las migraciones y que, al detener y volver a levantar esa base, pasa de 200 a 503 y vuelve a 200 sin reiniciar el backend. `/health` debe seguir en 200 durante toda la prueba.
 
 ## Acceso local y permisos
 

@@ -1,7 +1,11 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { QueryTypes, type Sequelize, type Transaction } from 'sequelize';
 
 export const migrationDirectory = new URL('../migrations/', import.meta.url);
+export const requiredMigrationFiles = [
+  '001_acceso_local.sql',
+  '002_alta_paciente.sql',
+] as const;
 
 export async function listMigrationFiles() {
   const files = await readdir(migrationDirectory);
@@ -15,11 +19,15 @@ export async function readAppliedMigrations(database: Sequelize, transaction?: T
   return new Set(rows.map(row => row.name));
 }
 
-export async function createMigrationReadinessCheck(database: Sequelize) {
-  const required = await listMigrationFiles();
+export function createMigrationReadinessCheck(database: Sequelize, directory = migrationDirectory) {
   return async () => {
+    const files = await Promise.all(requiredMigrationFiles.map(name => stat(new URL(name, directory))));
+    if (files.some(file => !file.isFile())) {
+      throw new Error('El paquete de migraciones está incompleto.');
+    }
+
     const applied = await readAppliedMigrations(database);
-    if (!required.every(name => applied.has(name))) {
+    if (!requiredMigrationFiles.every(name => applied.has(name))) {
       throw new Error('Hay migraciones pendientes.');
     }
   };
