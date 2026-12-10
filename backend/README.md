@@ -11,6 +11,7 @@ cd backend
 npm ci
 npm run typecheck
 npm test
+npm run db:migrate
 npm run dev
 ```
 
@@ -24,11 +25,11 @@ curl.exe -i http://127.0.0.1:3000/ready
 | Ruta | Resultado esperado |
 |---|---|
 | `/health` | HTTP 200. El proceso HTTP está activo. |
-| `/ready` | HTTP 200 cuando PostgreSQL responde. HTTP 503 si no está disponible. |
+| `/ready` | HTTP 200 cuando PostgreSQL responde y `schema_migrations` registra todas las migraciones que requiere esta versión. HTTP 503 si falla la consulta, falta el registro o hay migraciones pendientes. |
 
-La API escucha en loopback. Lee las credenciales del `.env` de la raíz y usa el PostgreSQL de desarrollo en `127.0.0.1:5433`. Si el puerto HTTP 3000 ya está ocupado, definir `PORT` en el archivo local. Para ejecutar la versión compilada, usar `npm run build` y luego `npm start`.
+La API escucha en loopback. Lee las credenciales del `.env` de la raíz y usa el PostgreSQL de desarrollo en `127.0.0.1:5433`. Si el puerto HTTP 3000 ya está ocupado, definir `PORT` en el archivo local. Para ejecutar la versión compilada, usar `npm run build` y luego `npm start`. Conservar `migrations/` junto a `dist/` para que la API pueda identificar las migraciones de esa versión.
 
-La prueba automatizada controla de forma simulada la disponibilidad de la base. Para verificar el PostgreSQL real, repetir `/ready` tras ejecutar `docker compose stop db` desde la raíz y tras ejecutar `docker compose start db` y esperar el estado saludable. El resultado debe pasar de 200 a 503 y volver a 200 sin reiniciar el backend.
+La sonda solo consulta el registro de migraciones. Las pruebas automatizadas simulan una base vacía, un esquema parcial, un esquema al día y una pérdida de conexión con recuperación. Con PostgreSQL desechable, verificar que `/ready` pasa de 503 a 200 tras completar las migraciones y que, al detener y volver a levantar esa base, pasa de 200 a 503 y vuelve a 200 sin reiniciar el backend. `/health` debe seguir en 200 durante toda la prueba.
 
 ## Acceso local y permisos
 

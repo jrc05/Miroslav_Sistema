@@ -1,6 +1,7 @@
 import { createApp } from './app.ts';
 import { createAuthStore } from './auth-store.ts';
 import { connectDatabase } from './database.ts';
+import { createMigrationReadinessCheck } from './migrations.ts';
 import { createPatientStore } from './patient-store.ts';
 
 const port = Number(process.env.PORT ?? '3000');
@@ -10,8 +11,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const origin = 'http://127.0.0.1:' + port;
 const database = connectDatabase();
+const checkDatabase = await createMigrationReadinessCheck(database);
 const app = createApp(
-  () => database.authenticate(),
+  checkDatabase,
   { store: createAuthStore(database), origin },
   createPatientStore(database),
 );
