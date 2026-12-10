@@ -13,13 +13,17 @@ test('inicio, permisos y revocación de sesión', async t => {
   };
   const password = 'desarrollo sintetico';
   const passwordHash = await hashPassword(password);
+  let credentialsChanged = false;
   const store = {
     async findCredentials(name) {
       return Object.hasOwn(users, name) ? { ...users[name], passwordHash, active: true } : undefined;
     },
-    async createSession(hash, userId, previousHash) {
+    async createSession(hash, credentials, previousHash) {
+      if (credentialsChanged) return undefined;
+      const user = Object.values(users).find(user => user.id === credentials.id);
       sessions.delete(previousHash);
-      sessions.set(hash, Object.values(users).find(user => user.id === userId));
+      sessions.set(hash, user);
+      return user;
     },
     async useSession(hash) { return sessions.get(hash); },
     async deleteSession(hash) { sessions.delete(hash); },
@@ -71,7 +75,11 @@ test('inicio, permisos y revocación de sesión', async t => {
 
   assert.equal((await request('/auth/logout', { method: 'POST', headers: { Origin: origin, Cookie: cookie } })).status, 204);
   assert.equal((await request('/auth/me', { headers: { Cookie: cookie } })).status, 401);
-  for (let attempt = 0; attempt < 8; attempt++) {
+  credentialsChanged = true;
+  const staleLogin = await login('titular', password);
+  assert.equal(staleLogin.status, 401);
+  assert.equal(staleLogin.headers.get('set-cookie'), null);
+  for (let attempt = 0; attempt < 7; attempt++) {
     assert.equal((await login('titular', '')).status, 401);
   }
   assert.equal((await login('titular', password)).status, 429);

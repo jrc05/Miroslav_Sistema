@@ -12,7 +12,8 @@
     "start": "node --env-file=../.env dist/server.js",
     "test": "npm run build && node --test",
     "db:migrate": "node --env-file=../.env src/migrate.ts",
-    "auth:init": "node --env-file=../.env src/init-admin.ts"
+    "auth:init": "node --env-file=../.env src/init-admin.ts",
+    "auth:recover": "node --env-file=../.env src/recover-admin.ts"
   },
   "dependencies": {
     "@inquirer/prompts": "9.0.0",

@@ -86,9 +86,13 @@ export function createAuthRouter(store: AuthStore, origin: string) {
     }
 
     const token = randomBytes(32).toString('hex');
-    await store.createSession(hashToken(token), user.id, sessionHash(request.headers.cookie));
+    const sessionUser = await store.createSession(hashToken(token), user, sessionHash(request.headers.cookie));
+    if (!sessionUser) {
+      response.status(401).json({ error: 'Credenciales inválidas.' });
+      return;
+    }
     response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionDuration });
-    response.json({ id: user.id, username: user.username, role: user.role });
+    response.json(sessionUser);
   });
 
   router.get('/me', requireSession(store), (_request, response) => {
